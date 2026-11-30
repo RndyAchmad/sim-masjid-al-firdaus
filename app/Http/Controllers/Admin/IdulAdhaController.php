@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -128,9 +129,10 @@ class IdulAdhaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateQurbanRequest($request);
+        $proofImagePath = null;
 
         try {
-            $qurban = DB::transaction(function () use ($validated, $request) {
+            $qurban = DB::transaction(function () use ($validated, $request, &$proofImagePath) {
                 $latestHijriYear = (string) (IdulAdhaQurban::query()
                     ->whereNotNull('hijri_year')
                     ->where('hijri_year', '!=', '')
@@ -148,6 +150,12 @@ class IdulAdhaController extends Controller
                     throw new \RuntimeException('Pilih jenis hewan qurban atau isi nominal infaq lebih dari 0.');
                 }
 
+                if ($request->hasFile('proof_image')) {
+                    $proofImagePath = $request->file('proof_image')
+                        ->store("idul-adha/{$resolvedHijriYear}", 'public');
+                    $payload['proof_image'] = $proofImagePath;
+                }
+
                 return IdulAdhaQurban::create($payload);
             });
 
@@ -155,10 +163,18 @@ class IdulAdhaController extends Controller
                 ->route('admin.idul-adha.index', ['hijri_year' => $qurban->hijri_year])
                 ->with('success', 'Data pengqurban Idul Adha berhasil disimpan.');
         } catch (\RuntimeException $e) {
+            if ($proofImagePath && Storage::disk('public')->exists($proofImagePath)) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
+
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            if ($proofImagePath && Storage::disk('public')->exists($proofImagePath)) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
+
             Log::error('Gagal menyimpan data Idul Adha: ' . $e->getMessage(), [
                 'exception' => $e,
             ]);
@@ -186,9 +202,11 @@ class IdulAdhaController extends Controller
     public function update(Request $request, IdulAdhaQurban $idul_adha): RedirectResponse
     {
         $validated = $this->validateQurbanRequest($request);
+        $newProofImagePath = null;
+        $oldProofImagePath = $idul_adha->proof_image;
 
         try {
-            DB::transaction(function () use ($validated, $idul_adha) {
+            DB::transaction(function () use ($validated, $request, $idul_adha, &$newProofImagePath) {
                 $hijriYear = trim((string) ($validated['hijri_year'] ?? $idul_adha->hijri_year));
                 if ($hijriYear === '') {
                     $hijriYear = (string) $idul_adha->hijri_year;
@@ -200,17 +218,35 @@ class IdulAdhaController extends Controller
                     throw new \RuntimeException('Pilih jenis hewan qurban atau isi nominal infaq lebih dari 0.');
                 }
 
+                if ($request->hasFile('proof_image')) {
+                    $newProofImagePath = $request->file('proof_image')
+                        ->store("idul-adha/{$hijriYear}", 'public');
+                    $payload['proof_image'] = $newProofImagePath;
+                }
+
                 $idul_adha->update($payload);
             });
+
+            if ($newProofImagePath && $oldProofImagePath && Storage::disk('public')->exists($oldProofImagePath)) {
+                Storage::disk('public')->delete($oldProofImagePath);
+            }
 
             return redirect()
                 ->route('admin.idul-adha.index', ['hijri_year' => $idul_adha->hijri_year])
                 ->with('success', 'Data pengqurban Idul Adha berhasil diperbarui.');
         } catch (\RuntimeException $e) {
+            if ($newProofImagePath && Storage::disk('public')->exists($newProofImagePath)) {
+                Storage::disk('public')->delete($newProofImagePath);
+            }
+
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            if ($newProofImagePath && Storage::disk('public')->exists($newProofImagePath)) {
+                Storage::disk('public')->delete($newProofImagePath);
+            }
+
             Log::error('Gagal memperbarui data Idul Adha: ' . $e->getMessage(), [
                 'qurban_id' => $idul_adha->id,
                 'exception' => $e,
@@ -225,11 +261,16 @@ class IdulAdhaController extends Controller
     public function destroy(IdulAdhaQurban $idul_adha): RedirectResponse
     {
         $hijriYear = $idul_adha->hijri_year;
+        $proofImagePath = $idul_adha->proof_image;
 
         try {
             DB::transaction(function () use ($idul_adha) {
                 $idul_adha->delete();
             });
+
+            if ($proofImagePath && Storage::disk('public')->exists($proofImagePath)) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
 
             return redirect()
                 ->route('admin.idul-adha.index', ['hijri_year' => $hijriYear])
@@ -260,6 +301,7 @@ class IdulAdhaController extends Controller
                 'slaughter_care_fee' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
                 'infaq_amount' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
                 'notes' => ['nullable', 'string'],
+                'proof_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             ],
             [
                 'hijri_year.regex' => 'Tahun Hijriah harus berupa 4 digit angka (contoh: 1448).',
@@ -270,6 +312,9 @@ class IdulAdhaController extends Controller
                 'infaq_amount.min' => 'Nominal infaq tidak boleh kurang dari 0.',
                 'agreed_amount.numeric' => 'Nominal kesepakatan harus berupa angka.',
                 'slaughter_care_fee.numeric' => 'Biaya sembelih & pemeliharaan harus berupa angka.',
+                'proof_image.image' => 'Bukti harus berupa file gambar.',
+                'proof_image.mimes' => 'Format gambar bukti harus JPG, JPEG, PNG, atau WEBP.',
+                'proof_image.max' => 'Ukuran gambar bukti maksimal 4 MB.',
             ]
         );
     }

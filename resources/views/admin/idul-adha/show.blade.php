@@ -1,7 +1,7 @@
 <x-layouts.admin>
     <x-slot name="title">Detail Idul Adha — {{ $qurban->person_name }}</x-slot>
     <x-slot name="backUrl">{{ route('admin.idul-adha.index') }}</x-slot>
-    
+
     @php
         $animalType = $qurban->animal_type instanceof \App\Enums\AnimalType
             ? $qurban->animal_type
@@ -16,6 +16,10 @@
             ? ($isSelfProcured ? (int) $qurban->slaughter_care_fee : (int) $qurban->agreed_amount)
             : 0;
         $totalBayar = $qurbanNominal + (int) $qurban->infaq_amount;
+
+        $proofPath = $qurban->proof_image;
+        $proofExists = $proofPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($proofPath);
+        $proofUrl = $proofExists ? \Illuminate\Support\Facades\Storage::disk('public')->url($proofPath) : null;
     @endphp
 
     <div class="space-y-6">
@@ -201,6 +205,42 @@
                     </div>
                 </dl>
             </div>
+        </div>
+
+        {{-- Bukti Gambar --}}
+        <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm space-y-4">
+            <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div>
+                    <h3 class="text-base font-bold text-gray-900">Bukti Gambar</h3>
+                    <p class="text-xs text-gray-500">
+                        Foto bukti pembayaran, transfer, atau serah terima qurban/infaq.
+                    </p>
+                </div>
+
+                @if ($proofExists && $proofUrl)
+                    <a href="{{ $proofUrl }}" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex w-fit items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        Buka Ukuran Penuh
+                    </a>
+                @endif
+            </div>
+
+            @if ($proofExists && $proofUrl)
+                <div class="overflow-hidden rounded-xl border border-gray-200 bg-gray-50 p-3 sm:max-w-md">
+                    <a href="{{ $proofUrl }}" target="_blank" rel="noopener noreferrer" class="block">
+                        <img src="{{ $proofUrl }}" alt="Bukti Gambar Idul Adha — {{ $qurban->person_name }}"
+                            class="max-h-96 w-full rounded-lg object-contain bg-white">
+                    </a>
+                </div>
+            @else
+                <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50/70 px-4 py-8 text-center text-xs text-gray-400">
+                    Belum ada bukti gambar yang diunggah untuk data ini.
+                </div>
+            @endif
         </div>
     </div>
 </x-layouts.admin>

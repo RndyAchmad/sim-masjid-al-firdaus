@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 class IdulAdhaQurban extends Model
 {
@@ -26,6 +27,7 @@ class IdulAdhaQurban extends Model
         'agreed_amount',
         'slaughter_care_fee',
         'infaq_amount',
+        'proof_image',
         'notes',
     ];
 
@@ -63,5 +65,14 @@ class IdulAdhaQurban extends Model
     public function getTotalPaymentAttribute(): int
     {
         return $this->effective_amount + (int) $this->infaq_amount;
+    }
+
+    public function getProofImageUrlAttribute(): ?string
+    {
+        if (!$this->proof_image || !Storage::disk('public')->exists($this->proof_image)) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->proof_image);
     }
 }

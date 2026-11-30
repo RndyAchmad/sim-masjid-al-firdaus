@@ -1,7 +1,7 @@
 <x-layouts.admin>
     <x-slot name="title">Catat Idul Adha</x-slot>
     <x-slot name="backUrl">{{ route('admin.idul-adha.index') }}</x-slot>
-    
+
     @php
         $availableHijriYears = $availableHijriYears ?? collect();
         $defaultHijriYear = (string) ($defaultHijriYear ?? ($latestHijriYear ?? '1448'));
@@ -34,7 +34,7 @@
             </div>
         @endif
 
-        <form action="{{ route('admin.idul-adha.store') }}" method="POST"
+        <form action="{{ route('admin.idul-adha.store') }}" method="POST" enctype="multipart/form-data"
             x-data="idulAdhaCreateForm({
                 animalType: @js($initialAnimalType),
                 procurementType: @js($initialProcurementType),
@@ -208,6 +208,63 @@
                         placeholder="Catatan tambahan bila diperlukan..."
                         class="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-xs focus:border-[#c49c4d] focus:outline-none focus:ring-1 focus:ring-[#c49c4d]">{{ old('notes') }}</textarea>
                 </div>
+            </div>
+
+            {{-- 3. Bukti Gambar --}}
+            <div class="rounded-xl border border-gray-100 bg-white p-6 shadow-sm space-y-4"
+                x-data="{
+                    previewUrl: null,
+                    fileName: '',
+                    handleProofChange(event) {
+                        const file = event.target.files[0];
+                        if (!file) {
+                            this.clearProof();
+                            return;
+                        }
+                        if (this.previewUrl) {
+                            URL.revokeObjectURL(this.previewUrl);
+                        }
+                        this.fileName = file.name;
+                        this.previewUrl = URL.createObjectURL(file);
+                    },
+                    clearProof() {
+                        if (this.previewUrl) {
+                            URL.revokeObjectURL(this.previewUrl);
+                        }
+                        this.previewUrl = null;
+                        this.fileName = '';
+                        if (this.$refs.proofImageInput) {
+                            this.$refs.proofImageInput.value = '';
+                        }
+                    }
+                }">
+                <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Bukti Gambar (Opsional)</h3>
+                        <p class="text-xs text-gray-500">
+                            Unggah foto bukti pembayaran, transfer, atau serah terima qurban/infaq (JPG, JPEG, PNG, WEBP — maks. 4 MB).
+                        </p>
+                    </div>
+                    <button type="button" x-show="previewUrl" x-cloak @click="clearProof()"
+                        class="inline-flex w-fit items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100">
+                        Hapus Gambar
+                    </button>
+                </div>
+
+                <div>
+                    <label for="proof_image" class="sr-only">Bukti Gambar</label>
+                    <input id="proof_image" type="file" name="proof_image"
+                        accept="image/jpeg,image/png,image/webp"
+                        x-ref="proofImageInput" @change="handleProofChange($event)"
+                        class="block w-full text-xs text-gray-600 file:mr-4 file:rounded-xl file:border-0 file:bg-[#c49c4d]/15 file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-[#9c7832] hover:file:bg-[#c49c4d]/25">
+                </div>
+
+                <template x-if="previewUrl">
+                    <div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:w-80">
+                        <img :src="previewUrl" alt="Preview Bukti Idul Adha" class="h-48 w-full rounded-lg object-cover">
+                        <p class="truncate text-xs font-medium text-gray-600" x-text="fileName"></p>
+                    </div>
+                </template>
             </div>
 
             {{-- Tombol Aksi --}}

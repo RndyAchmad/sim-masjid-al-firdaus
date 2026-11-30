@@ -59,9 +59,9 @@
                         <label for="remember-me" class="ml-3 block text-sm leading-6 text-gray-600">Ingat saya</label>
                     </div>
 
-                    <div class="text-sm leading-6">
+                    {{-- <div class="text-sm leading-6">
                         <a href="#" class="font-medium text-[#c49c4d] hover:text-[#a8833e]">Lupa sandi?</a>
-                    </div>
+                    </div> --}}
                 </div>
 
                 {{-- Tombol Login --}}

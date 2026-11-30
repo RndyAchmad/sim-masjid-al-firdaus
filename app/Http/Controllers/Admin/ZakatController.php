@@ -114,17 +114,28 @@ class ZakatController extends Controller
             ->pluck('person_name');
 
         $previousHeads = ZakatRegistration::query()
+            ->with('transactions')
             ->whereNotNull('head_of_family')
             ->where('head_of_family', '!=', '')
             ->orderByDesc('received_date')
             ->orderByDesc('id')
-            ->get(['head_of_family', 'address'])
+            ->get(['id', 'head_of_family', 'address', 'received_date'])
             ->unique(fn ($item) => mb_strtolower(trim($item->head_of_family)))
             ->values()
-            ->map(fn ($item) => [
-                'name' => trim($item->head_of_family),
-                'address' => $item->address ? trim($item->address) : '',
-            ]);
+            ->map(function ($item) {
+                $members = $item->transactions
+                    ->pluck('person_name')
+                    ->map(fn ($name) => trim((string) $name))
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                return [
+                    'name' => trim($item->head_of_family),
+                    'address' => $item->address ? trim($item->address) : '',
+                    'members' => $members,
+                ];
+            });
 
         return view('admin.zakat.create', compact(
             'latestHijriYear',

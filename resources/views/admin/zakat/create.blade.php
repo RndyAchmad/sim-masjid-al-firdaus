@@ -23,6 +23,11 @@
             ->map(fn ($h) => [
                 'name' => trim((string) data_get($h, 'name', '')),
                 'address' => trim((string) data_get($h, 'address', '')),
+                'members' => collect(data_get($h, 'members', []))
+                    ->map(fn ($m) => trim((string) $m))
+                    ->filter()
+                    ->values()
+                    ->all(),
             ])
             ->filter(fn ($h) => $h['name'] !== '')
             ->values()
@@ -68,6 +73,16 @@
                 this.kepalaKeluarga = item.name;
                 this.alamat = item.address || '';
                 this.alamatManual = false;
+
+                if (Array.isArray(item.members) && item.members.length > 0) {
+                    this.rows = item.members.map(nama => ({
+                        nama: nama,
+                        fitrah_kg: 2.5,
+                        mal_rp: 0,
+                        infaq_rp: 0,
+                    }));
+                }
+
                 this.headOpen = false;
             },
             filteredNames(query) {
@@ -129,7 +144,11 @@
                                 class="flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs transition hover:bg-[#c49c4d]/10 hover:text-[#9c7832]">
                                 <div class="min-w-0">
                                     <p class="truncate font-semibold text-gray-800" x-text="headItem.name"></p>
-                                    <p x-show="headItem.address" class="truncate text-[11px] text-gray-400" x-text="headItem.address"></p>
+                                    <p class="truncate text-[11px] text-gray-400">
+                                        <span x-show="headItem.address" x-text="headItem.address"></span>
+                                        <span x-show="headItem.address && headItem.members.length"> • </span>
+                                        <span x-show="headItem.members.length" x-text="headItem.members.length + ' anggota'"></span>
+                                    </p>
                                 </div>
                                 <span class="shrink-0 text-[10px] text-gray-400">Pilih</span>
                             </button>
@@ -170,7 +189,7 @@
             <div class="flex flex-col justify-between gap-3 border-b border-gray-100 p-6 sm:flex-row sm:items-center">
                 <div>
                     <h2 class="text-base font-bold text-gray-900">Rincian Per Jiwa / Per Orang</h2>
-                    <p class="mt-0.5 text-xs text-gray-500">Zakat fitrah khusus beras (kg), sedangkan zakat mal dan infaq dalam rupiah (Rp). Ketik minimal 3 huruf nama untuk melihat saran dari data sebelumnya.</p>
+                    <p class="mt-0.5 text-xs text-gray-500">Zakat fitrah khusus beras (minimal <span class="font-semibold text-gray-700">2.5 Kg</span> per jiwa), sedangkan zakat mal dan infaq dalam rupiah (Rp). Ketik minimal 3 huruf nama untuk melihat saran dari data sebelumnya.</p>
                 </div>
                 <button type="button" @click="addRow()"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-[#c49c4d] bg-[#c49c4d]/10 px-3.5 py-2 text-xs font-semibold text-[#c49c4d] transition hover:bg-[#c49c4d] hover:text-white">

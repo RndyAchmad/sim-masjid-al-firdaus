@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ZakatController extends Controller
@@ -23,7 +24,7 @@ class ZakatController extends Controller
             ->where('hijri_year', '!=', '')
             ->distinct()
             ->pluck('hijri_year')
-            ->sortByDesc(fn ($year) => (int) $year)
+            ->sortByDesc(fn($year) => (int) $year)
             ->values();
 
         // Ambil tahun Hijriah tertinggi yang ada di database, fallback ke '1448' jika tabel masih kosong
@@ -120,12 +121,12 @@ class ZakatController extends Controller
             ->orderByDesc('received_date')
             ->orderByDesc('id')
             ->get(['id', 'head_of_family', 'address', 'received_date'])
-            ->unique(fn ($item) => mb_strtolower(trim($item->head_of_family)))
+            ->unique(fn($item) => mb_strtolower(trim($item->head_of_family)))
             ->values()
             ->map(function ($item) {
                 $members = $item->transactions
                     ->pluck('person_name')
-                    ->map(fn ($name) => trim((string) $name))
+                    ->map(fn($name) => trim((string) $name))
                     ->filter()
                     ->values()
                     ->all();
@@ -148,6 +149,7 @@ class ZakatController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateZakatRequest($request);
+        $proofImagePath = null;
 
         try {
             $rowsToInsert = $this->extractTransactionRows($validated['items']);
@@ -161,7 +163,11 @@ class ZakatController extends Controller
                     ->value('hijri_year') ?? '1448');
             }
 
-            DB::transaction(function () use ($validated, $rowsToInsert, $hijriYear) {
+            if ($request->hasFile('bukti_gambar')) {
+                $proofImagePath = $request->file('bukti_gambar')->store("zakat/{$hijriYear}", 'public');
+            }
+
+            DB::transaction(function () use ($validated, $rowsToInsert, $hijriYear, $proofImagePath) {
                 $registration = ZakatRegistration::create([
                     'head_of_family' => trim($validated['kepala_keluarga']),
                     'address' => isset($validated['alamat']) && trim($validated['alamat']) !== ''
@@ -169,6 +175,7 @@ class ZakatController extends Controller
                         : null,
                     'received_date' => $validated['tanggal'],
                     'hijri_year' => $hijriYear,
+                    'proof_image' => $proofImagePath,
                 ]);
 
                 $registration->transactions()->createMany($rowsToInsert);
@@ -178,10 +185,18 @@ class ZakatController extends Controller
                 ->route('admin.zakat.index', ['hijri_year' => $hijriYear])
                 ->with('success', 'Data pencatatan zakat berhasil disimpan.');
         } catch (\RuntimeException $e) {
+            if ($proofImagePath && Storage::disk('public')->exists($proofImagePath)) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
+
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            if ($proofImagePath && Storage::disk('public')->exists($proofImagePath)) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
+
             Log::error('Gagal menyimpan data zakat: ' . $e->getMessage(), [
                 'exception' => $e,
             ]);
@@ -214,33 +229,57 @@ class ZakatController extends Controller
     {
         $registration = ZakatRegistration::query()->findOrFail($id);
         $validated = $this->validateZakatRequest($request);
+        $newProofImagePath = null;
+        $oldProofImagePath = $registration->proof_image;
 
         try {
             $rowsToInsert = $this->extractTransactionRows($validated['items']);
             $hijriYear = trim((string) ($validated['hijri_year'] ?? ($registration->hijri_year ?: '1448')));
 
-            DB::transaction(function () use ($validated, $registration, $rowsToInsert, $hijriYear) {
-                $registration->update([
+            if ($request->hasFile('bukti_gambar')) {
+                $newProofImagePath = $request->file('bukti_gambar')->store("zakat/{$hijriYear}", 'public');
+            }
+
+            DB::transaction(function () use ($validated, $registration, $rowsToInsert, $hijriYear, $newProofImagePath) {
+                $payload = [
                     'head_of_family' => trim($validated['kepala_keluarga']),
                     'address' => isset($validated['alamat']) && trim($validated['alamat']) !== ''
                         ? trim($validated['alamat'])
                         : null,
                     'received_date' => $validated['tanggal'],
                     'hijri_year' => $hijriYear,
-                ]);
+                ];
+
+                if ($newProofImagePath !== null) {
+                    $payload['proof_image'] = $newProofImagePath;
+                }
+
+                $registration->update($payload);
 
                 $registration->transactions()->delete();
                 $registration->transactions()->createMany($rowsToInsert);
             });
 
+            if ($newProofImagePath !== null && $oldProofImagePath && $oldProofImagePath !== $newProofImagePath) {
+                Storage::disk('public')->delete($oldProofImagePath);
+            }
+
             return redirect()
                 ->route('admin.zakat.index', ['hijri_year' => $hijriYear])
                 ->with('success', 'Data pencatatan zakat berhasil diperbarui.');
         } catch (\RuntimeException $e) {
+            if ($newProofImagePath && Storage::disk('public')->exists($newProofImagePath)) {
+                Storage::disk('public')->delete($newProofImagePath);
+            }
+
             return back()
                 ->withInput()
                 ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
+            if ($newProofImagePath && Storage::disk('public')->exists($newProofImagePath)) {
+                Storage::disk('public')->delete($newProofImagePath);
+            }
+
             Log::error('Gagal memperbarui data zakat: ' . $e->getMessage(), [
                 'registration_id' => $registration->id,
                 'exception' => $e,
@@ -256,11 +295,16 @@ class ZakatController extends Controller
     {
         $registration = ZakatRegistration::query()->findOrFail($id);
         $hijriYear = $registration->hijri_year;
+        $proofImagePath = $registration->proof_image;
 
         try {
             DB::transaction(function () use ($registration) {
                 $registration->delete();
             });
+
+            if ($proofImagePath) {
+                Storage::disk('public')->delete($proofImagePath);
+            }
 
             return redirect()
                 ->route('admin.zakat.index', $hijriYear ? ['hijri_year' => $hijriYear] : [])
@@ -275,7 +319,7 @@ class ZakatController extends Controller
                 ->with('error', 'Terjadi kesalahan saat menghapus data zakat.');
         }
     }
-
+    
     private function validateZakatRequest(Request $request): array
     {
         return $request->validate(
@@ -289,6 +333,7 @@ class ZakatController extends Controller
                 'items.*.mal_rp' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
                 'items.*.infaq_rp' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
                 'hijri_year' => ['required', 'regex:/^[0-9]{4}$/'],
+                'bukti_gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             ],
             [
                 'kepala_keluarga.required' => 'Nama kepala keluarga / pendaftar wajib diisi.',
@@ -305,6 +350,9 @@ class ZakatController extends Controller
                 'items.*.infaq_rp.min' => 'Nominal infaq tidak boleh kurang dari 0.',
                 'hijri_year.required' => 'Tahun Hijriah wajib diisi.',
                 'hijri_year.regex' => 'Tahun Hijriah harus berupa 4 digit angka (contoh: 1448).',
+                'bukti_gambar.image' => 'File bukti harus berupa gambar.',
+                'bukti_gambar.mimes' => 'Format gambar bukti harus JPG, JPEG, PNG, atau WEBP.',
+                'bukti_gambar.max' => 'Ukuran gambar bukti maksimal 4 MB.',
             ]
         );
     }
@@ -323,7 +371,7 @@ class ZakatController extends Controller
             ->filter(function (array $row) {
                 return $row['person_name'] !== ''
                     && (
-                        $row['fitrah_rice_kg'] > 0
+                        $row['fitrah_rice_kg'] >= 2.5
                         || $row['mal_cash_amount'] > 0
                         || $row['infaq_cash_amount'] > 0
                     );

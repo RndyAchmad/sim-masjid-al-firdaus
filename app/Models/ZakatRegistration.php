@@ -17,6 +17,7 @@ class ZakatRegistration extends Model
         'address',
         'received_date',
         'hijri_year',
+        'proof_image',
         'notes',
     ];
 

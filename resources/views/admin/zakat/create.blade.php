@@ -38,7 +38,7 @@
         ]);
     @endphp
 
-    <form action="{{ route('admin.zakat.store') }}" method="POST"
+    <form action="{{ route('admin.zakat.store') }}" method="POST" enctype="multipart/form-data"
         data-confirm-title="Simpan data zakat?"
         data-confirm="Pastikan nama jiwa/orang, beras fitrah (Kg), zakat mal (Rp), dan infaq (Rp) sudah sesuai."
         data-confirm-color="#c49c4d"
@@ -52,6 +52,8 @@
             headSuggestions: @js($headSuggestions),
             nameSuggestions: @js($nameSuggestions),
             rows: @js($initialRows),
+            previewUrl: null,
+            fileName: '',
             addRow() {
                 this.rows.push({ nama: '', fitrah_kg: 2.5, mal_rp: 0, infaq_rp: 0 });
             },
@@ -93,6 +95,23 @@
                 return this.nameSuggestions
                     .filter(name => name.toLowerCase().includes(q))
                     .slice(0, 8);
+            },
+            handleFileChange(event) {
+                const file = event.target.files[0];
+                if (!file) {
+                    this.previewUrl = null;
+                    this.fileName = '';
+                    return;
+                }
+                this.fileName = file.name;
+                this.previewUrl = URL.createObjectURL(file);
+            },
+            clearFile() {
+                this.previewUrl = null;
+                this.fileName = '';
+                if (this.$refs.buktiInput) {
+                    this.$refs.buktiInput.value = '';
+                }
             },
             get totalFitrahKg() {
                 return this.rows.reduce((sum, r) => sum + (parseFloat(r.fitrah_kg) || 0), 0).toFixed(2);
@@ -270,6 +289,35 @@
                         </tr>
                     </tfoot>
                 </table>
+            </div>
+
+            {{-- Bukti Pembayaran / Penyerahan (Gambar) --}}
+            <div class="border-t border-gray-100 p-6">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900">Bukti Gambar</h3>
+                        <p class="mt-0.5 text-xs text-gray-500">
+                            Opsional. Unggah foto bukti serah terima beras/uang/transfer (JPG, JPEG, PNG, WEBP — maks. 4 MB).
+                        </p>
+                    </div>
+                    <button type="button" x-show="previewUrl" x-cloak @click="clearFile()"
+                        class="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100">
+                        Hapus Gambar
+                    </button>
+                </div>
+
+                <div class="mt-4">
+                    <input type="file" name="bukti_gambar" accept="image/jpeg,image/png,image/webp"
+                        x-ref="buktiInput" @change="handleFileChange($event)"
+                        class="block w-full text-xs text-gray-600 file:mr-4 file:rounded-xl file:border-0 file:bg-[#c49c4d]/15 file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-[#9c7832] hover:file:bg-[#c49c4d]/25">
+                </div>
+
+                <template x-if="previewUrl">
+                    <div class="mt-4 flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:w-80">
+                        <img :src="previewUrl" alt="Preview Bukti Zakat" class="h-48 w-full rounded-lg object-cover">
+                        <p class="truncate text-xs font-medium text-gray-600" x-text="fileName"></p>
+                    </div>
+                </template>
             </div>
 
             <div class="flex items-center justify-end gap-3 border-t border-gray-100 p-6">

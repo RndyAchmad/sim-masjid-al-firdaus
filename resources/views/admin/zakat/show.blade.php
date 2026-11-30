@@ -9,6 +9,9 @@
         $totalMalRp = (int) $transactions->sum('mal_cash_amount');
         $totalInfaqRp = (int) $transactions->sum('infaq_cash_amount');
         $totalCashRp = $totalMalRp + $totalInfaqRp;
+        $proofImageUrl = $registration->proof_image
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($registration->proof_image)
+            : null;
     @endphp
 
     <div class="space-y-6">
@@ -146,6 +149,26 @@
                         </tr>
                     </tfoot>
                 </table>
+            </div>
+
+            {{-- Bukti Gambar --}}
+            <div class="border-t border-gray-100 p-6">
+                <h3 class="text-sm font-bold text-gray-900">Bukti Gambar</h3>
+                @if ($proofImageUrl)
+                    <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+                        <a href="{{ $proofImageUrl }}" target="_blank" rel="noopener noreferrer"
+                            class="group block overflow-hidden rounded-xl border border-gray-200 bg-gray-50 sm:w-80">
+                            <img src="{{ $proofImageUrl }}" alt="Bukti Zakat {{ $registration->head_of_family }}"
+                                class="h-56 w-full object-cover transition duration-200 group-hover:scale-[1.02]">
+                        </a>
+                        <div class="text-xs text-gray-500">
+                            <p class="font-medium text-gray-700">Foto bukti penerimaan zakat / infaq</p>
+                            <p class="mt-1">Klik gambar untuk melihat ukuran penuh di tab baru.</p>
+                        </div>
+                    </div>
+                @else
+                    <p class="mt-1.5 text-xs text-gray-400">Tidak ada bukti gambar yang diunggah.</p>
+                @endif
             </div>
 
             <div class="flex flex-col justify-between gap-3 border-t border-gray-100 p-6 sm:flex-row sm:items-center">

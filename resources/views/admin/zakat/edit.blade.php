@@ -27,20 +27,44 @@
         $initialRows = old('items', !empty($existingRows) ? $existingRows : [
             ['nama' => '', 'fitrah_kg' => 2.5, 'mal_rp' => 0, 'infaq_rp' => 0],
         ]);
+
+        $existingProofUrl = $registration->proof_image
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($registration->proof_image)
+            : null;
     @endphp
 
-    <form action="{{ route('admin.zakat.update', $registration->id) }}" method="POST"
+    <form action="{{ route('admin.zakat.update', $registration->id) }}" method="POST" enctype="multipart/form-data"
         data-confirm-title="Simpan perubahan zakat?"
         data-confirm="Pastikan nama jiwa/orang, beras fitrah (Kg), zakat mal (Rp), dan infaq (Rp) sudah sesuai."
-        data-confirm-color="#c49c4d" data-confirm-icon="question" data-confirm-text="Ya, Perbarui" x-data="{
+        data-confirm-color="#c49c4d" data-confirm-icon="question" data-confirm-text="Ya, Perbarui"
+        x-data="{
             kepalaKeluarga: @js(old('kepala_keluarga', $registration->head_of_family)),
             rows: @js($initialRows),
+            previewUrl: null,
+            fileName: '',
             addRow() {
                 this.rows.push({ nama: '', fitrah_kg: 2.5, mal_rp: 0, infaq_rp: 0 });
             },
             removeRow(index) {
                 if (this.rows.length > 1) {
                     this.rows.splice(index, 1);
+                }
+            },
+            handleFileChange(event) {
+                const file = event.target.files[0];
+                if (!file) {
+                    this.previewUrl = null;
+                    this.fileName = '';
+                    return;
+                }
+                this.fileName = file.name;
+                this.previewUrl = URL.createObjectURL(file);
+            },
+            clearFile() {
+                this.previewUrl = null;
+                this.fileName = '';
+                if (this.$refs.buktiInput) {
+                    this.$refs.buktiInput.value = '';
                 }
             },
             get totalFitrahKg() {
@@ -113,8 +137,7 @@
             <div class="flex flex-col justify-between gap-3 border-b border-gray-100 p-6 sm:flex-row sm:items-center">
                 <div>
                     <h2 class="text-base font-bold text-gray-900">Rincian Per Jiwa / Per Orang</h2>
-                    <p class="mt-0.5 text-xs text-gray-500">Zakat fitrah khusus beras (kg), sedangkan zakat mal dan
-                        infaq dalam rupiah (Rp).</p>
+                    <p class="mt-0.5 text-xs text-gray-500">Zakat fitrah khusus beras (minimal <span class="font-semibold text-gray-700">2.5 Kg</span> per jiwa), sedangkan zakat mal dan infaq dalam rupiah (Rp).</p>
                 </div>
                 <button type="button" @click="addRow()"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-[#c49c4d] bg-[#c49c4d]/10 px-3.5 py-2 text-xs font-semibold text-[#c49c4d] transition hover:bg-[#c49c4d] hover:text-white">
@@ -142,7 +165,7 @@
                                         class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm focus:border-[#c49c4d] focus:outline-none focus:ring-2 focus:ring-[#c49c4d]/20">
                                 </td>
                                 <td class="px-4 py-3">
-                                    <input type="number" step="0.1" min="0" :name="'items[' + index + '][fitrah_kg]'"
+                                    <input type="number" step="0.1" min="2.5" :name="'items[' + index + '][fitrah_kg]'"
                                         x-model="row.fitrah_kg"
                                         class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-sm focus:border-[#c49c4d] focus:outline-none focus:ring-2 focus:ring-[#c49c4d]/20">
                                 </td>
@@ -181,6 +204,47 @@
                         </tr>
                     </tfoot>
                 </table>
+            </div>
+
+            {{-- Bukti Gambar --}}
+            <div class="border-t border-gray-100 p-6">
+                <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900">Bukti Gambar</h3>
+                        <p class="mt-0.5 text-xs text-gray-500">
+                            Opsional. Unggah gambar baru untuk mengganti bukti saat ini (JPG, JPEG, PNG, WEBP — maks. 4 MB).
+                        </p>
+                    </div>
+                    <button type="button" x-show="previewUrl" x-cloak @click="clearFile()"
+                        class="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100">
+                        Batalkan Gambar Baru
+                    </button>
+                </div>
+
+                <div class="mt-4">
+                    <input type="file" name="bukti_gambar" accept="image/jpeg,image/png,image/webp"
+                        x-ref="buktiInput" @change="handleFileChange($event)"
+                        class="block w-full text-xs text-gray-600 file:mr-4 file:rounded-xl file:border-0 file:bg-[#c49c4d]/15 file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-[#9c7832] hover:file:bg-[#c49c4d]/25">
+                </div>
+
+                <div class="mt-4 flex flex-wrap gap-4">
+                    @if ($existingProofUrl)
+                        <div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 sm:w-72">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Bukti Saat Ini</p>
+                            <a href="{{ $existingProofUrl }}" target="_blank" rel="noopener noreferrer">
+                                <img src="{{ $existingProofUrl }}" alt="Bukti Saat Ini" class="h-44 w-full rounded-lg object-cover">
+                            </a>
+                        </div>
+                    @endif
+
+                    <template x-if="previewUrl">
+                        <div class="flex flex-col gap-2 rounded-xl border border-[#c49c4d]/40 bg-[#c49c4d]/5 p-3 sm:w-72">
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#9c7832]">Preview Gambar Baru</p>
+                            <img :src="previewUrl" alt="Preview Bukti Baru" class="h-44 w-full rounded-lg object-cover">
+                            <p class="truncate text-xs font-medium text-gray-600" x-text="fileName"></p>
+                        </div>
+                    </template>
+                </div>
             </div>
 
             <div class="flex items-center justify-end gap-3 border-t border-gray-100 p-6">

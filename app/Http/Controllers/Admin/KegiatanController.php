@@ -238,7 +238,7 @@ class KegiatanController extends Controller
             'description' => ['nullable', 'string'],
 
             'image_poster' => [
-                'required',
+                'nullable',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
@@ -253,7 +253,6 @@ class KegiatanController extends Controller
             'time.required' => 'Jam kegiatan wajib diisi.',
             'time.date_format' => 'Format jam harus jam dan menit.',
             'location.required' => 'Lokasi kegiatan wajib diisi.',
-            'image_poster.required' => 'Poster kegiatan wajib diunggah.',
             'image_poster.image' => 'File poster harus berupa gambar.',
             'image_poster.mimes' => 'Poster harus berformat JPG, JPEG, PNG, atau WEBP.',
             'image_poster.max' => 'Ukuran poster maksimal 2 MB.',
@@ -287,22 +286,25 @@ class KegiatanController extends Controller
         // Pastikan deskripsi tetap memiliki nilai jika kolom database NOT NULL.
         $validated['description'] = $validated['description'] ?? '';
 
-        // Ganti poster dan hapus poster lama jika tersedia.
-        if ($request->hasFile('image_poster')) {
+        // Ganti poster jika ada file baru, atau pertahankan poster lama jika tidak diganti.
+        if ($request->hasFile('image_poster') && $request->file('image_poster')->isValid()) {
             $posterBaru = $request->file('image_poster')
                 ->store('activity-posters', 'public');
 
-            if ($kegiatan->image_poster) {
+            // Hapus file lama dari storage jika ada
+            if ($kegiatan->image_poster && Storage::disk('public')->exists($kegiatan->image_poster)) {
                 Storage::disk('public')->delete($kegiatan->image_poster);
             }
 
             $validated['image_poster'] = $posterBaru;
+        } else {
+            unset($validated['image_poster']);
         }
 
         $kegiatan->update($validated);
 
         return redirect()
-            ->route('admin.kegiatan.index', $kegiatan->id)
+            ->route('admin.kegiatan.index')
             ->with('success', 'Kegiatan berhasil diperbarui.');
     }
 }

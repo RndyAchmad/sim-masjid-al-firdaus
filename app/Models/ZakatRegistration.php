@@ -38,6 +38,11 @@ class ZakatRegistration extends Model
         return (float) $this->transactions->sum('fitrah_rice_kg');
     }
 
+    public function getTotalFitrahCashAmountAttribute(): int
+    {
+        return (int) $this->transactions->sum('fitrah_cash_amount');
+    }
+
     public function getTotalMalCashAmountAttribute(): int
     {
         return (int) $this->transactions->sum('mal_cash_amount');
@@ -48,8 +53,21 @@ class ZakatRegistration extends Model
         return (int) $this->transactions->sum('infaq_cash_amount');
     }
 
+    public function getTotalFidyahCashAmountAttribute(): int
+    {
+        return (int) $this->transactions->sum('fidyah_cash_amount');
+    }
+
+    public function getTotalFidyahDaysAttribute(): int
+    {
+        return (int) $this->transactions->sum('fidyah_days');
+    }
+
     public function getTotalCashAmountAttribute(): int
     {
-        return $this->total_mal_cash_amount + $this->total_infaq_cash_amount;
+        return $this->total_fitrah_cash_amount
+            + $this->total_mal_cash_amount
+            + $this->total_infaq_cash_amount
+            + $this->total_fidyah_cash_amount;
     }
 }

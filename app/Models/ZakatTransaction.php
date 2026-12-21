@@ -16,16 +16,25 @@ class ZakatTransaction extends Model
         'zakat_registration_id',
         'person_name',
         'fitrah_rice_kg',
+        'fitrah_cash_amount',
         'mal_cash_amount',
+        'mal_type',
+        'mal_asset_amount',
         'infaq_cash_amount',
+        'fidyah_days',
+        'fidyah_cash_amount',
     ];
 
     protected function casts(): array
     {
         return [
             'fitrah_rice_kg' => 'decimal:2',
+            'fitrah_cash_amount' => 'integer',
             'mal_cash_amount' => 'integer',
+            'mal_asset_amount' => 'integer',
             'infaq_cash_amount' => 'integer',
+            'fidyah_days' => 'integer',
+            'fidyah_cash_amount' => 'integer',
         ];
     }
 
@@ -36,6 +45,9 @@ class ZakatTransaction extends Model
 
     public function getTotalCashAmountAttribute(): int
     {
-        return (int) $this->mal_cash_amount + (int) $this->infaq_cash_amount;
+        return (int) $this->fitrah_cash_amount
+            + (int) $this->mal_cash_amount
+            + (int) $this->infaq_cash_amount
+            + (int) $this->fidyah_cash_amount;
     }
 }

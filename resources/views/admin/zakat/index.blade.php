@@ -4,9 +4,12 @@
     @php
         $summary = $summary ?? [
             'total_fitrah_rice_kg' => 0,
+            'total_fitrah_cash_amount' => 0,
             'total_registrations' => 0,
             'total_souls' => 0,
             'total_mal_cash_amount' => 0,
+            'total_fidyah_days' => 0,
+            'total_fidyah_cash_amount' => 0,
             'total_infaq_cash_amount' => 0,
         ];
         $hijriYear = (string) ($hijriYear ?? ($latestHijriYear ?? '1448'));
@@ -51,41 +54,47 @@
             </form>
         </div>
 
-        {{-- Ringkasan --}}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {{-- Ringkasan (5 Kartu) --}}
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-                <p class="text-xs font-medium text-gray-500">Total Beras Fitrah</p>
-                <p class="mt-2 text-2xl font-bold text-gray-900">
+                <p class="text-xs font-medium text-gray-500">Fitrah (Beras)</p>
+                <p class="mt-2 text-xl font-bold text-gray-900">
                     {{ number_format((float) ($summary['total_fitrah_rice_kg'] ?? 0), 2, ',', '.') }}
-                    <span class="text-sm font-normal text-gray-500">Kg</span>
+                    <span class="text-xs font-normal text-gray-500">Kg</span>
                 </p>
                 <p class="mt-1 text-xs text-gray-400">
-                    Fitrah khusus beras {{ $hijriYear !== 'all' && $hijriYear !== '' ? '(' . $hijriYear . ' H)' : '(Semua Tahun)' }}
+                    {{ number_format((int) ($summary['total_registrations'] ?? 0), 0, ',', '.') }} KK / {{ number_format((int) ($summary['total_souls'] ?? 0), 0, ',', '.') }} jiwa
                 </p>
             </div>
             <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-                <p class="text-xs font-medium text-gray-500">Pendaftaran Tercatat</p>
-                <p class="mt-2 text-2xl font-bold text-gray-900">
-                    {{ number_format((int) ($summary['total_registrations'] ?? 0), 0, ',', '.') }}
-                    <span class="text-sm font-normal text-gray-500">KK</span>
+                <p class="text-xs font-medium text-gray-500">Fitrah (Uang)</p>
+                <p class="mt-2 text-xl font-bold text-emerald-700">
+                    Rp {{ number_format((int) ($summary['total_fitrah_cash_amount'] ?? 0), 0, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-400">
-                    Total {{ number_format((int) ($summary['total_souls'] ?? 0), 0, ',', '.') }} jiwa / orang tercatat
-                </p>
+                <p class="mt-1 text-xs text-gray-400">Rupiah</p>
             </div>
             <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-                <p class="text-xs font-medium text-gray-500">Total Zakat Mal (Uang)</p>
-                <p class="mt-2 text-2xl font-bold text-[#c49c4d]">
+                <p class="text-xs font-medium text-gray-500">Zakat Maal (Harta)</p>
+                <p class="mt-2 text-xl font-bold text-[#c49c4d]">
                     Rp {{ number_format((int) ($summary['total_mal_cash_amount'] ?? 0), 0, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-400">Dicatat per orang (Rupiah)</p>
+                <p class="mt-1 text-xs text-gray-400">Rupiah</p>
             </div>
             <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-                <p class="text-xs font-medium text-gray-500">Total Infaq (Uang)</p>
-                <p class="mt-2 text-2xl font-bold text-gray-900">
+                <p class="text-xs font-medium text-gray-500">Fidyah</p>
+                <p class="mt-2 text-xl font-bold text-blue-700">
+                    Rp {{ number_format((int) ($summary['total_fidyah_cash_amount'] ?? 0), 0, ',', '.') }}
+                </p>
+                <p class="mt-1 text-xs text-gray-400">
+                    Total {{ number_format((int) ($summary['total_fidyah_days'] ?? 0), 0, ',', '.') }} hari
+                </p>
+            </div>
+            <div class="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+                <p class="text-xs font-medium text-gray-500">Infaq / Lainnya</p>
+                <p class="mt-2 text-xl font-bold text-gray-900">
                     Rp {{ number_format((int) ($summary['total_infaq_cash_amount'] ?? 0), 0, ',', '.') }}
                 </p>
-                <p class="mt-1 text-xs text-gray-400">Dicatat per orang (Rupiah)</p>
+                <p class="mt-1 text-xs text-gray-400">Rupiah</p>
             </div>
         </div>
 
@@ -96,13 +105,26 @@
                     <h2 class="text-base font-bold text-gray-900">Daftar Pencatatan Zakat</h2>
                     <p class="text-xs text-gray-500">Diurutkan dari tanggal terbaru, lalu waktu input terbaru jika tanggal sama.</p>
                 </div>
-                <a href="{{ route('admin.zakat.create') }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#c49c4d] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#b08a3e]">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Catat Zakat
-                </a>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('admin.zakat.export-pdf', ['hijri_year' => $hijriYear, 'search' => $search, 'date' => $date]) }}"
+                        target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export PDF
+                    </a>
+
+                    <a href="{{ route('admin.zakat.create') }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#c49c4d] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#b08a3e]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Catat Zakat
+                    </a>
+                </div>
             </div>
 
             <div class="flex flex-col gap-4 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -152,7 +174,7 @@
         {{-- Tabel Data --}}
         <div class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-600">
+                <table class="w-full min-w-[1050px] text-left text-sm text-gray-600">
                     <thead class="border-b border-gray-100 bg-gray-50 text-xs font-semibold uppercase text-gray-500">
                         <tr>
                             <th class="px-5 py-3.5">Tanggal</th>
@@ -160,7 +182,9 @@
                             <th class="px-5 py-3.5">Kepala Keluarga / Pendaftar</th>
                             <th class="px-5 py-3.5">Jumlah Orang</th>
                             <th class="px-5 py-3.5">Fitrah (Beras)</th>
-                            <th class="px-5 py-3.5">Zakat Mal</th>
+                            <th class="px-5 py-3.5">Fitrah (Uang)</th>
+                            <th class="px-5 py-3.5">Zakat Maal</th>
+                            <th class="px-5 py-3.5">Fidyah</th>
                             <th class="px-5 py-3.5">Infaq</th>
                             <th class="px-5 py-3.5 text-right">Aksi</th>
                         </tr>
@@ -169,9 +193,12 @@
                         @forelse ($registrations ?? [] as $registration)
                             @php
                                 $totalJiwa = $registration->transactions->count();
-                                $totalFitrah = $registration->transactions->sum('fitrah_rice_kg');
-                                $totalMal = $registration->transactions->sum('mal_cash_amount');
-                                $totalInfaq = $registration->transactions->sum('infaq_cash_amount');
+                                $totalFitrah = (float) $registration->transactions->sum('fitrah_rice_kg');
+                                $totalFitrahCash = (int) $registration->transactions->sum('fitrah_cash_amount');
+                                $totalMal = (int) $registration->transactions->sum('mal_cash_amount');
+                                $totalFidyahDays = (int) $registration->transactions->sum('fidyah_days');
+                                $totalFidyahCash = (int) $registration->transactions->sum('fidyah_cash_amount');
+                                $totalInfaq = (int) $registration->transactions->sum('infaq_cash_amount');
                             @endphp
                             <tr class="hover:bg-gray-50/70">
                                 <td class="whitespace-nowrap px-5 py-4 font-medium text-gray-900">
@@ -192,17 +219,28 @@
                                         <p class="text-xs text-gray-400">{{ $registration->address }}</p>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4">{{ $totalJiwa }} Orang</td>
-                                <td class="px-5 py-4 font-semibold text-gray-900">
-                                    {{ number_format((float) $totalFitrah, 2, ',', '.') }} Kg
+                                <td class="whitespace-nowrap px-5 py-4">{{ $totalJiwa }} Orang</td>
+                                <td class="whitespace-nowrap px-5 py-4 font-semibold text-gray-900">
+                                    {{ number_format($totalFitrah, 2, ',', '.') }} Kg
                                 </td>
-                                <td class="px-5 py-4 font-medium text-[#c49c4d]">
-                                    Rp {{ number_format((int) $totalMal, 0, ',', '.') }}
+                                <td class="whitespace-nowrap px-5 py-4 font-medium text-emerald-700">
+                                    Rp {{ number_format($totalFitrahCash, 0, ',', '.') }}
                                 </td>
-                                <td class="px-5 py-4 font-medium text-gray-900">
-                                    Rp {{ number_format((int) $totalInfaq, 0, ',', '.') }}
+                                <td class="whitespace-nowrap px-5 py-4 font-medium text-[#c49c4d]">
+                                    Rp {{ number_format($totalMal, 0, ',', '.') }}
                                 </td>
-                                <td class="px-5 py-4 text-right">
+                                <td class="whitespace-nowrap px-5 py-4">
+                                    <p class="font-medium text-blue-700">
+                                        Rp {{ number_format($totalFidyahCash, 0, ',', '.') }}
+                                    </p>
+                                    @if ($totalFidyahDays > 0)
+                                        <p class="text-[11px] text-gray-400">{{ $totalFidyahDays }} hari</p>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 font-medium text-gray-900">
+                                    Rp {{ number_format($totalInfaq, 0, ',', '.') }}
+                                </td>
+                                <td class="whitespace-nowrap px-5 py-4 text-right">
                                     <div class="inline-flex items-center gap-1">
                                         {{-- Detail --}}
                                         <a href="{{ route('admin.zakat.show', $registration->id) }}"
@@ -247,7 +285,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-5 py-10 text-center text-sm text-gray-400">
+                                <td colspan="10" class="px-5 py-10 text-center text-sm text-gray-400">
                                     Belum ada data pencatatan zakat.
                                 </td>
                             </tr>

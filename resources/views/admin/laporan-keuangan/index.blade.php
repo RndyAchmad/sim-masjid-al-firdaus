@@ -1,185 +1,7 @@
-
 <x-layouts.admin>
-    <x-slot name="title">Laporan Keuangan Masjid</x-slot>
+    <x-slot name="title">Pencatatan Keuangan Masjid</x-slot>
 
     <div class="space-y-6">
-
-        {{-- RINGKASAN SALDO KAS KESELURUHAN --}}
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                        Saldo Kas Saat Ini
-                    </p>
-
-                    <h2 class="mt-2 text-2xl font-bold text-gray-900 sm:text-3xl">
-                        Rp {{ number_format($saldoKas, 0, ',', '.') }}
-                    </h2>
-
-                    <p class="mt-2 text-xs text-gray-500">
-                        Total pemasukan dikurangi total pengeluaran dari seluruh transaksi tercatat.
-                    </p>
-                </div>
-
-                <span class="shrink-0 rounded-xl bg-gray-100 p-3 text-gray-600">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </span>
-            </div>
-        </div>
-
-        {{-- RINGKASAN PEMASUKAN DAN PENGELUARAN --}}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-            {{-- Pemasukan --}}
-            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-xs">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">
-                            Total Pemasukan
-                        </p>
-
-                        <p class="mt-1 text-xs text-emerald-600/80">
-                            {{ $namaBulan }}
-                        </p>
-                    </div>
-
-                    <span class="rounded-full bg-emerald-100 p-2 text-emerald-600">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M7 11l5-5m0 0l5 5m-5-5v12" />
-                        </svg>
-                    </span>
-                </div>
-
-                <h3 class="mt-3 text-2xl font-bold text-emerald-700">
-                    + Rp {{ number_format($pemasukanBulanIni, 0, ',', '.') }}
-                </h3>
-
-                <p class="mt-1 text-xs text-emerald-600/80">
-                    Infaq, kotak amal, dan donasi.
-                </p>
-            </div>
-
-            {{-- Pengeluaran --}}
-            <div class="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 shadow-xs">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">
-                            Total Pengeluaran
-                        </p>
-
-                        <p class="mt-1 text-xs text-rose-600/80">
-                            {{ $namaBulan }}
-                        </p>
-                    </div>
-
-                    <span class="rounded-full bg-rose-100 p-2 text-rose-600">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M17 13l-5 5m0 0l-5-5m5 5V6" />
-                        </svg>
-                    </span>
-                </div>
-
-                <h3 class="mt-3 text-2xl font-bold text-rose-700">
-                    - Rp {{ number_format($pengeluaranBulanIni, 0, ',', '.') }}
-                </h3>
-
-                <p class="mt-1 text-xs text-rose-600/80">
-                    Biaya operasional dan pemeliharaan masjid.
-                </p>
-            </div>
-        </div>
-
-        {{-- RINGKASAN SALDO PERIODE --}}
-        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs">
-
-            <div class="border-b border-gray-100 px-5 py-4 sm:px-6">
-                <h3 class="font-semibold text-gray-900">
-                    Ringkasan Saldo Periode
-                </h3>
-
-                <p class="mt-1 text-xs text-gray-500">
-                    Perhitungan saldo untuk {{ $namaBulan }}.
-                </p>
-            </div>
-
-            <div class="space-y-4 p-5 sm:p-6">
-
-                {{-- Saldo Awal --}}
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="text-sm font-medium text-gray-700">
-                            Saldo Awal Periode
-                        </p>
-
-                        <p class="mt-1 text-xs text-gray-500">
-                            Saldo yang terbawa dari bulan sebelumnya.
-                        </p>
-                    </div>
-
-                    <p class="whitespace-nowrap text-right text-sm font-semibold text-gray-900">
-                        Rp {{ number_format($saldoAwalPeriode, 0, ',', '.') }}
-                    </p>
-                </div>
-
-                <div class="border-t border-gray-100"></div>
-
-                {{-- Pemasukan --}}
-                <div class="flex items-start justify-between gap-4">
-                    <p class="text-sm text-gray-600">
-                        Pemasukan periode
-                    </p>
-
-                    <p class="whitespace-nowrap text-right text-sm font-semibold text-emerald-600">
-                        + Rp {{ number_format($pemasukanBulanIni, 0, ',', '.') }}
-                    </p>
-                </div>
-
-                {{-- Pengeluaran --}}
-                <div class="flex items-start justify-between gap-4">
-                    <p class="text-sm text-gray-600">
-                        Pengeluaran periode
-                    </p>
-
-                    <p class="whitespace-nowrap text-right text-sm font-semibold text-rose-600">
-                        - Rp {{ number_format($pengeluaranBulanIni, 0, ',', '.') }}
-                    </p>
-                </div>
-
-                <div class="border-t border-gray-200"></div>
-
-                {{-- Saldo Akhir --}}
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <p class="font-semibold text-gray-900">
-                            {{ $periodeBelumBerjalan
-                                ? 'Perkiraan Saldo Awal Periode'
-                                : ($bulan === now()->format('Y-m')
-                                    ? 'Saldo hingga Saat Ini'
-                                    : 'Saldo Akhir Periode') }}
-                        </p>
-
-                        <p class="mt-1 text-xs text-gray-500">
-                            Saldo awal + pemasukan - pengeluaran.
-                        </p>
-                    </div>
-
-                    <p class="text-xl font-bold {{ $saldoAkhirPeriode < 0 ? 'text-rose-600' : 'text-gray-900' }}">
-                        Rp {{ number_format($saldoAkhirPeriode, 0, ',', '.') }}
-                    </p>
-                </div>
-
-                @if ($periodeBelumBerjalan)
-                    <p class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                        Periode {{ $namaBulan }} belum dimulai. Angka di atas menunjukkan saldo awal yang terbawa, bukan saldo akhir aktual bulan tersebut.
-                    </p>
-                @endif
-            </div>
-        </div>
 
         {{-- FILTER DAN AKSI --}}
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -216,7 +38,7 @@
                 {{-- Filter Bulan --}}
                 <div class="w-full sm:w-auto">
                     <label for="bulan" class="sr-only">
-                        Pilih bulan laporan
+                        Pilih bulan transaksi
                     </label>
 
                     <input
@@ -253,17 +75,6 @@
 
             <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <a
-                    href="{{ route('admin.laporan-keuangan.export-pdf', ['bulan' => $bulan, 'search' => $search]) }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50"
-                >
-                    <svg class="h-5 w-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Export PDF
-                </a>
-
-                <a
                     href="{{ route('admin.laporan-keuangan.create') }}"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#c49c4d] px-5 py-2.5 text-sm font-semibold text-white shadow-xs shadow-[#c49c4d]/30 transition hover:bg-[#a8833e]"
                 >
@@ -276,14 +87,14 @@
             </div>
         </div>
 
-        {{-- TABEL BUKU KAS --}}
+        {{-- TABEL PENCATATAN TRANSAKSI --}}
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs">
 
             {{-- Header Tabel --}}
             <div class="flex flex-col gap-1 border-b border-gray-100 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="font-semibold text-gray-900">
-                        Buku Kas Operasional
+                        Daftar Pencatatan Transaksi
                     </h3>
 
                     <p class="mt-1 text-xs text-gray-500">
@@ -314,25 +125,6 @@
                     </thead>
 
                     <tbody class="divide-y divide-gray-100">
-
-                        {{-- Saldo Awal di Buku Kas --}}
-                        @if (!$periodeBelumBerjalan)
-                            <tr class="bg-amber-50/60">
-                                <td colspan="3" class="px-6 py-4">
-                                    <p class="font-semibold text-gray-800">
-                                        Saldo Awal Periode
-                                    </p>
-
-                                    <p class="mt-1 text-xs text-gray-500">
-                                        Saldo sebelum {{ $namaBulan }}.
-                                    </p>
-                                </td>
-
-                                <td colspan="2" class="px-6 py-4 text-right font-bold text-gray-900">
-                                    Rp {{ number_format($saldoAwalPeriode, 0, ',', '.') }}
-                                </td>
-                            </tr>
-                        @endif
 
                         {{-- Daftar Transaksi --}}
                         @forelse ($laporanKeuangan as $laporan)

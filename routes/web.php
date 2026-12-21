@@ -124,6 +124,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         // ZAKAT: Admin, Superadmin
         Route::prefix('zakat')->name('zakat.')->group(function () {
             Route::get('/', [AdminZakatController::class, 'index'])->name('index');
+            Route::get('/export-pdf', [AdminZakatController::class, 'exportPdf'])->name('export-pdf');
             Route::get('/create', [AdminZakatController::class, 'create'])->name('create');
             Route::post('/', [AdminZakatController::class, 'store'])->name('store');
             Route::get('/{id}', [AdminZakatController::class, 'show'])->name('show');
@@ -168,6 +169,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     // LAPORAN KEUANGAN: SUPERADMIN, BENDAHARA
     Route::middleware('role:superadmin,bendahara')->prefix('laporan-keuangan')->name('laporan-keuangan.')->group(function () {
         Route::get('/', [AdminLaporanKeuanganController::class, 'index'])->name('index');
+        Route::get('/laporan', [AdminLaporanKeuanganController::class, 'laporan'])->name('laporan'); // <-- TAMBAHAN BARU
         Route::get('/create', [AdminLaporanKeuanganController::class, 'create'])->name('create');
         Route::get('/export-pdf', [AdminLaporanKeuanganController::class, 'exportPdf'])->name('export-pdf');
         Route::post('/', [AdminLaporanKeuanganController::class, 'store'])->name('store');
@@ -180,6 +182,8 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     // PEMBANGUNAN: SUPERADMIN, BENDAHARA
     Route::middleware('role:superadmin,bendahara')->prefix('pembangunan')->name('pembangunan.')->group(function () {
         Route::get('/', [AdminPembangunanController::class, 'index'])->name('index');
+        Route::get('/laporan', [AdminPembangunanController::class, 'laporan'])->name('laporan'); 
+        Route::get('/export-pdf', [AdminPembangunanController::class, 'exportPdf'])->name('export-pdf'); 
 
         // Transaksi dan proyek adalah data yang berbeda. Pemisahan URL serta
         // nama rute mencegah ID transaksi digunakan sebagai ID proyek (atau sebaliknya).

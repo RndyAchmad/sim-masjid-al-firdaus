@@ -171,31 +171,89 @@
                     </a>
                 @endif
 
-                {{-- Keuangan, Zakat & Pembangunan: Superadmin, Admin --}}
+                {{-- Pengelolaan Keuangan & Pembangunan: Superadmin, Bendahara --}}
                 @if ($isBendahara)
-                    <a href="{{ route('admin.laporan-keuangan.index') }}" @click="sidebarOpen = false"
-                        class="{{ request()->routeIs('admin.laporan-keuangan.*') ? $activeClass : $inactiveClass }} {{ $menuClass }}">
+                    @php
+                        $isKeuanganActive = request()->routeIs('admin.laporan-keuangan.*');
+                        $isLaporanPage = request()->routeIs('admin.laporan-keuangan.laporan');
+                        $isPencatatanPage = $isKeuanganActive && !$isLaporanPage;
 
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                        $isPembangunanActive = request()->routeIs('admin.pembangunan.*');
+                        $isLaporanPembangunanPage = request()->routeIs('admin.pembangunan.laporan');
+                        $isPencatatanPembangunanPage = $isPembangunanActive && !$isLaporanPembangunanPage;
+                    @endphp
 
-                        Laporan Keuangan
-                    </a>
+                    {{-- Dropdown 1: Pengelolaan Keuangan --}}
+                    <div x-data="{ open: {{ $isKeuanganActive ? 'true' : 'false' }} }" class="space-y-1">
+                        <button type="button" @click="open = !open"
+                            class="{{ $isKeuanganActive ? 'bg-[#c49c4d]/15 text-[#c49c4d]' : $inactiveClass }} {{ $menuClass }} w-full justify-between">
+                            <span class="flex items-center gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Pengelolaan Keuangan
+                            </span>
 
-                    <a href="{{ route('admin.pembangunan.index') }}" @click="sidebarOpen = false"
-                        class="{{ request()->routeIs('admin.pembangunan.*') ? $activeClass : $inactiveClass }} {{ $menuClass }}">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-4 w-4 shrink-0 transition-transform duration-200"
+                                :class="open ? 'rotate-180' : ''"
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
 
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
-                        </svg>
+                        <div x-show="open" x-transition x-cloak class="space-y-1 pl-4">
+                            <a href="{{ route('admin.laporan-keuangan.index') }}" @click="sidebarOpen = false"
+                                class="{{ $isPencatatanPage ? $activeClass : $inactiveClass }} flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
+                                Pencatatan Keuangan
+                            </a>
 
-                        Pembangunan Masjid
-                    </a>
+                            <a href="{{ route('admin.laporan-keuangan.laporan') }}" @click="sidebarOpen = false"
+                                class="{{ $isLaporanPage ? $activeClass : $inactiveClass }} flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
+                                Laporan Keuangan
+                            </a>
+                        </div>
+                    </div>
+
+                    {{-- Dropdown 2: Pembangunan Masjid --}}
+                    <div x-data="{ open: {{ $isPembangunanActive ? 'true' : 'false' }} }" class="space-y-1">
+                        <button type="button" @click="open = !open"
+                            class="{{ $isPembangunanActive ? 'bg-[#c49c4d]/15 text-[#c49c4d]' : $inactiveClass }} {{ $menuClass }} w-full justify-between">
+                            <span class="flex items-center gap-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
+                                </svg>
+                                Pembangunan Masjid
+                            </span>
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-4 w-4 shrink-0 transition-transform duration-200"
+                                :class="open ? 'rotate-180' : ''"
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div x-show="open" x-transition x-cloak class="space-y-1 pl-4">
+                            <a href="{{ route('admin.pembangunan.index') }}" @click="sidebarOpen = false"
+                                class="{{ $isPencatatanPembangunanPage ? $activeClass : $inactiveClass }} flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
+                                Pencatatan Pembangunan
+                            </a>
+
+                            <a href="{{ route('admin.pembangunan.laporan') }}" @click="sidebarOpen = false"
+                                class="{{ $isLaporanPembangunanPage ? $activeClass : $inactiveClass }} flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-current"></span>
+                                Laporan Pembangunan
+                            </a>
+                        </div>
+                    </div>
                 @endif
 
                 {{-- Manajemen Pengguna: Superadmin --}}

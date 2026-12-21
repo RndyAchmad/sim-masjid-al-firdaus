@@ -91,7 +91,7 @@
                 <h2 class="mb-4 font-serif text-3xl font-bold text-gray-900">Profil</h2>
                 <p class="mb-6 leading-relaxed text-gray-600">Pelajari lebih lanjut tentang sejarah, visi, misi, dan
                     susunan kepengurusan Masjid Al-Firdaus.</p>
-                <a href="/profil"
+                <a href="/profile"
                     class="inline-flex items-center gap-2 rounded-lg bg-[#c49c4d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a8833e]">
                     Selengkapnya
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
@@ -122,21 +122,6 @@
                 <p class="mb-6 leading-relaxed text-gray-600">Baca artikel inspiratif dan informasi terbaru seputar
                     dakwah serta kegiatan keagamaan.</p>
                 <a href="/artikel"
-                    class="inline-flex items-center gap-2 rounded-lg bg-[#c49c4d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a8833e]">
-                    Selengkapnya
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
-                </a>
-            </div>
-
-            <div
-                class="rounded-xl bg-white p-8 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-[#c49c4d]/10">
-                <h2 class="mb-4 font-serif text-3xl font-bold text-gray-900">Galeri</h2>
-                <p class="mb-6 leading-relaxed text-gray-600">Lihat dokumentasi foto-foto kegiatan dan momen penting
-                    jamaah di Masjid Al-Firdaus.</p>
-                <a href="/galeri"
                     class="inline-flex items-center gap-2 rounded-lg bg-[#c49c4d] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#a8833e]">
                     Selengkapnya
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"

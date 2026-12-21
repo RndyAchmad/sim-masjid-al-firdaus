@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Throwable;
 
 class PembangunanController extends Controller
@@ -236,7 +237,7 @@ class PembangunanController extends Controller
         }
 
         return redirect()
-            ->route('admin.pembangunan.transactions.show', $transaction)
+            ->route('admin.pembangunan.index', $transaction)
             ->with('success', 'Transaksi kas pembangunan berhasil diperbarui.');
     }
 
@@ -620,5 +621,85 @@ class PembangunanController extends Controller
         }
 
         return $slug;
+    }
+    public function exportPdf(Request $request)
+    {
+        $search = trim((string) $request->query('search', ''));
+        $bulanInput = (string) $request->query('bulan', now()->format('Y-m'));
+        $jenis = (string) $request->query('jenis', '');
+        $proyekId = (string) $request->query('proyek', '');
+
+        $periode = preg_match('/^\d{4}-\d{2}$/', $bulanInput)
+            ? Carbon::createFromFormat('!Y-m', $bulanInput)->locale('id')
+            : now()->locale('id');
+
+        $bulan = $periode->format('Y-m');
+        $namaBulan = $periode->translatedFormat('F Y');
+        $awalBulan = $periode->copy()->startOfMonth()->toDateString();
+        $akhirBulan = $periode->copy()->endOfMonth()->toDateString();
+
+        // Sesuaikan nama Model transaksi pembangunanmu jika berbeda
+        $modelTransaksi = \App\Models\DevelopmentTransaction::class;
+
+        // Saldo kas keseluruhan (semua waktu)
+        $totalPemasukanAll = (float) $modelTransaksi::where('type', \App\Enums\TransactionType::INCOME)->sum('amount');
+        $totalPengeluaranAll = (float) $modelTransaksi::where('type', \App\Enums\TransactionType::EXPENSE)->sum('amount');
+        $saldoKas = $totalPemasukanAll - $totalPengeluaranAll;
+
+        // Query transaksi sesuai filter
+        $query = $modelTransaksi::with('project')
+            ->whereBetween('transaction_date', [$awalBulan, $akhirBulan]);
+
+        if ($jenis !== '' && in_array($jenis, ['income', 'expense'], true)) {
+            $query->where('type', $jenis);
+        }
+
+        if ($proyekId === 'umum') {
+            $query->whereNull('development_project_id'); // sesuaikan nama kolom foreign key jika berbeda
+        } elseif ($proyekId !== '' && ctype_digit($proyekId)) {
+            $query->where('development_project_id', $proyekId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('donor_or_source', 'like', '%' . $search . '%')
+                    ->orWhere('purpose', 'like', '%' . $search . '%');
+            });
+        }
+
+        $pemasukanBulanIni = (float) (clone $query)
+            ->where('type', \App\Enums\TransactionType::INCOME)
+            ->sum('amount');
+        $pengeluaranBulanIni = (float) (clone $query)
+            ->where('type', \App\Enums\TransactionType::EXPENSE)
+            ->sum('amount');
+        $selisihBulanIni = $pemasukanBulanIni - $pengeluaranBulanIni;
+
+        $transaksiPembangunan = $query
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get();
+
+        $pdf = Pdf::loadView('admin.pembangunan.pdf', compact(
+            'saldoKas',
+            'pemasukanBulanIni',
+            'pengeluaranBulanIni',
+            'selisihBulanIni',
+            'namaBulan',
+            'bulan',
+            'search',
+            'jenis',
+            'proyekId',
+            'transaksiPembangunan'
+        ))->setPaper('a4', 'landscape');
+
+        return $pdf->download('laporan-kas-pembangunan-' . $bulan . '.pdf');
+    }
+    public function laporan(Request $request)
+    {
+        $response = $this->index($request);
+        $data = $response->getData();
+
+        return view('admin.pembangunan.laporan', $data);
     }
 }

@@ -1,5 +1,5 @@
 <x-layouts.admin>
-    <x-slot name="title">Kas & Pembangunan Masjid</x-slot>
+    <x-slot name="title">Pencatatan Pembangunan Masjid</x-slot>
 
     <div class="space-y-8">
 
@@ -13,130 +13,27 @@
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L10.94 10 7.23 6.29a.75.75 0 1 1 1.06-1.06l4.24 4.24a.75.75 0 0 1 0 1.06l-4.24 4.24a.75.75 0 0 1-1.08 0Z" clip-rule="evenodd"/>
                     </svg>
-                    <span class="font-medium text-gray-700">Kas Pembangunan</span>
+                    <span class="font-medium text-gray-700">Pencatatan Pembangunan</span>
                 </div>
 
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-gray-900">
-                    Kas & Pembangunan
+                    Pencatatan Pembangunan
                 </h1>
 
                 <p class="mt-1 max-w-2xl text-sm leading-6 text-gray-500">
-                    Kelola dana pembangunan, pantau proyek, dan catat pemasukan serta pengeluaran secara teratur.
+                    Kelola daftar proyek pembangunan serta catat pemasukan dan pengeluaran dana pembangunan.
                 </p>
             </div>
 
             <a
                 href="{{ route('admin.pembangunan.transactions.create') }}"
-                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#c49c4d] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a8833e] focus:outline-none focus:ring-2 focus:ring-[#c49c4d] focus:ring-offset-2"
+                class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c49c4d] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#a8833e] focus:outline-none focus:ring-2 focus:ring-[#c49c4d] focus:ring-offset-2"
             >
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5"/>
                 </svg>
                 Catat Transaksi
             </a>
-        </section>
-
-
-        {{-- =========================================================
-            RINGKASAN KAS
-        ========================================================== --}}
-        <section>
-            <div class="mb-4">
-                <h2 class="text-base font-bold text-gray-900">
-                    Ringkasan Kas Pembangunan
-                </h2>
-                <p class="mt-1 text-sm text-gray-500">
-                    Gambaran keseluruhan dana pembangunan masjid.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-                {{-- Saldo --}}
-                <article class="relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-gray-500">
-                                Saldo Kas Pembangunan
-                            </p>
-
-                            <p class="mt-3 break-words text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-                                Rp {{ number_format((float) $saldoKas, 0, ',', '.') }}
-                            </p>
-
-                            <p class="mt-3 text-xs leading-5 text-gray-500">
-                                Akumulasi seluruh pemasukan dikurangi pengeluaran.
-                            </p>
-                        </div>
-
-                        <div class="shrink-0 rounded-xl bg-gray-100 p-3 text-gray-700">
-                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
-                            </svg>
-                        </div>
-                    </div>
-                </article>
-
-                {{-- Pemasukan --}}
-                <article class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-sm">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-emerald-700">
-                                Pemasukan
-                            </p>
-
-                            <p class="mt-1 text-xs text-emerald-600">
-                                {{ $namaBulan }}
-                            </p>
-
-                            <p class="mt-3 break-words text-2xl font-bold tracking-tight text-emerald-700 sm:text-3xl">
-                                Rp {{ number_format((float) $pemasukanBulanIni, 0, ',', '.') }}
-                            </p>
-
-                            <p class="mt-3 text-xs leading-5 text-emerald-700/80">
-                                Dana yang diterima pada periode terpilih.
-                            </p>
-                        </div>
-
-                        <div class="shrink-0 rounded-xl bg-emerald-100 p-3 text-emerald-700">
-                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 14l5-5m0 0 5 5m-5-5v12"/>
-                            </svg>
-                        </div>
-                    </div>
-                </article>
-
-                {{-- Pengeluaran --}}
-                <article class="rounded-2xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm md:col-span-2 xl:col-span-1">
-                    <div class="flex items-start justify-between gap-4">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-rose-700">
-                                Pengeluaran
-                            </p>
-
-                            <p class="mt-1 text-xs text-rose-600">
-                                {{ $namaBulan }}
-                            </p>
-
-                            <p class="mt-3 break-words text-2xl font-bold tracking-tight text-rose-700 sm:text-3xl">
-                                Rp {{ number_format((float) $pengeluaranBulanIni, 0, ',', '.') }}
-                            </p>
-
-                            <p class="mt-3 text-xs leading-5 text-rose-700/80">
-                                Dana yang digunakan pada periode terpilih.
-                            </p>
-                        </div>
-
-                        <div class="shrink-0 rounded-xl bg-rose-100 p-3 text-rose-700">
-                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 10l-5 5m0 0-5-5m5 5V3"/>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 17v3h16v-3"/>
-                            </svg>
-                        </div>
-                    </div>
-                </article>
-
-            </div>
         </section>
 
 
@@ -344,7 +241,7 @@
 
 
         {{-- =========================================================
-            RIWAYAT TRANSAKSI
+            RIWAYAT TRANSAKSI (CRUD)
         ========================================================== --}}
         <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
@@ -547,7 +444,6 @@
                                 <td class="px-5 py-4 align-top">
                                     @if ($transaksi->project)
                                         <div class="flex items-start gap-2">
-
                                             <div class="min-w-0">
                                                 <p class="max-w-48 break-words font-semibold text-gray-800">
                                                     {{ $transaksi->project->name }}
@@ -560,7 +456,6 @@
                                         </div>
                                     @else
                                         <div class="flex items-start gap-2">
-
                                             <div>
                                                 <p class="font-semibold text-gray-800">
                                                     Kas Pembangunan Umum

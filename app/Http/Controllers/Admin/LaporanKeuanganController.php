@@ -230,7 +230,7 @@ class LaporanKeuanganController extends Controller
         }
 
         return redirect()
-            ->route('admin.laporan-keuangan.edit', $laporan->id)
+            ->route('admin.laporan-keuangan.index', $laporan->id)
             ->with('success', 'Transaksi berhasil diperbarui.');
     }
 
@@ -317,5 +317,103 @@ class LaporanKeuanganController extends Controller
         $filename = 'laporan-keuangan-' . $bulan . '.pdf';
 
         return $pdf->download($filename);
+    }
+
+public function laporan(Request $request)
+    {
+        $validated = $request->validate([
+            'bulan' => ['nullable', 'date_format:Y-m'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $bulan = $validated['bulan'] ?? now()->format('Y-m');
+        $search = trim($validated['search'] ?? '');
+
+        try {
+            $tanggalBulan = Carbon::createFromFormat('!Y-m', $bulan);
+
+            if (!$tanggalBulan || $tanggalBulan->format('Y-m') !== $bulan) {
+                $bulan = now()->format('Y-m');
+                $tanggalBulan = now()->startOfMonth();
+            }
+        } catch (\Throwable $e) {
+            $bulan = now()->format('Y-m');
+            $tanggalBulan = now()->startOfMonth();
+        }
+
+        $sekarang = Carbon::today();
+        $tanggalAwal = $tanggalBulan->copy()->startOfMonth();
+        $tanggalAkhir = $tanggalBulan->copy()->endOfMonth();
+
+        $namaBulan = $tanggalBulan->copy()
+            ->locale('id')
+            ->translatedFormat('F Y');
+
+        $totalPemasukan = FinancialReport::query()
+            ->where('type', TransactionType::INCOME->value)
+            ->sum('amount');
+
+        $totalPengeluaran = FinancialReport::query()
+            ->where('type', TransactionType::EXPENSE->value)
+            ->sum('amount');
+
+        $saldoKas = $totalPemasukan - $totalPengeluaran;
+
+        $pemasukanSebelumnya = FinancialReport::query()
+            ->where('type', TransactionType::INCOME->value)
+            ->whereDate('transaction_date', '<', $tanggalAwal->toDateString())
+            ->sum('amount');
+
+        $pengeluaranSebelumnya = FinancialReport::query()
+            ->where('type', TransactionType::EXPENSE->value)
+            ->whereDate('transaction_date', '<', $tanggalAwal->toDateString())
+            ->sum('amount');
+
+        $saldoAwalPeriode = $pemasukanSebelumnya - $pengeluaranSebelumnya;
+        $periodeBelumBerjalan = $tanggalAwal->greaterThan($sekarang->copy()->startOfMonth());
+        $batasTanggal = $tanggalAkhir->greaterThan($sekarang) ? $sekarang->copy() : $tanggalAkhir->copy();
+
+        $pemasukanBulanIni = 0;
+        $pengeluaranBulanIni = 0;
+
+        if (!$periodeBelumBerjalan) {
+            $pemasukanBulanIni = FinancialReport::query()
+                ->where('type', TransactionType::INCOME->value)
+                ->whereBetween('transaction_date', [$tanggalAwal->toDateString(), $batasTanggal->toDateString()])
+                ->sum('amount');
+
+            $pengeluaranBulanIni = FinancialReport::query()
+                ->where('type', TransactionType::EXPENSE->value)
+                ->whereBetween('transaction_date', [$tanggalAwal->toDateString(), $batasTanggal->toDateString()])
+                ->sum('amount');
+        }
+
+        $selisihPeriode = $pemasukanBulanIni - $pengeluaranBulanIni;
+        $saldoAkhirPeriode = $saldoAwalPeriode + $selisihPeriode;
+
+        $query = FinancialReport::query()
+            ->whereBetween('transaction_date', [$tanggalAwal->toDateString(), $batasTanggal->toDateString()]);
+
+        if ($search !== '') {
+            $query->where('description', 'like', '%' . $search . '%');
+        }
+
+        $laporanKeuangan = $periodeBelumBerjalan
+            ? FinancialReport::query()->whereRaw('1 = 0')->paginate(10)->withQueryString()
+            : $query->orderByDesc('transaction_date')->orderByDesc('id')->paginate(10)->withQueryString();
+
+        return view('admin.laporan-keuangan.laporan', compact(
+            'laporanKeuangan',
+            'saldoKas',
+            'pemasukanBulanIni',
+            'pengeluaranBulanIni',
+            'saldoAwalPeriode',
+            'selisihPeriode',
+            'saldoAkhirPeriode',
+            'periodeBelumBerjalan',
+            'bulan',
+            'search',
+            'namaBulan'
+        ));
     }
 }
